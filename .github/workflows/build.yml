@@ -1,7 +1,7 @@
 name: build
 on:
   push:
-    branches: [main, master, src5test]
+    branches: [main, master]
   workflow_dispatch:
 permissions:
   contents: write
@@ -64,3 +64,11 @@ jobs:
         with:
           name: screenshots
           path: shot-*.png
+      - name: Publish release
+        if: github.ref_type == 'branch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest NowBarPlus.exe --title "Now Bar Plus" --notes "Latest build"
