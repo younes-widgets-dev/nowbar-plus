@@ -86,6 +86,7 @@ var (
 	pGetModuleHandle      = kernel32.NewProc("GetModuleHandleW")
 	pCreateMutex          = kernel32.NewProc("CreateMutexW")
 	pBeep                 = kernel32.NewProc("Beep")
+	pSetWorkingSetSize    = kernel32.NewProc("SetProcessWorkingSetSize")
 )
 
 type POINT struct{ X, Y int32 }

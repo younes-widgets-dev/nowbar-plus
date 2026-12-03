@@ -43,7 +43,7 @@ jobs:
             $g.CopyFromScreen(0,0,0,0,$bmp.Size)
             $bmp.Save("shot-$t.png")
           }
-          Start-Sleep -Seconds 10
+          Start-Sleep -Seconds 25
           $p.Refresh()
           $c1 = $p.TotalProcessorTime.TotalSeconds; Start-Sleep -Seconds 20; $p.Refresh(); $c2 = $p.TotalProcessorTime.TotalSeconds
           Write-Host "RESULT cpu_seconds_in_20s_idle=$([math]::Round($c2-$c1,3))"

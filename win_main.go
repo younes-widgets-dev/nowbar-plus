@@ -85,10 +85,16 @@ var app *App
 func main() {
 	runtime.LockOSThread()
 	debug.SetGCPercent(20)
+	freeMem = func() {
+		debug.FreeOSMemory()
+		pSetWorkingSetSize.Call(^uintptr(0), ^uintptr(0), ^uintptr(0))
+	}
 	go func() {
+		time.Sleep(4 * time.Second)
+		freeMem()
 		for {
-			time.Sleep(20 * time.Second)
-			debug.FreeOSMemory()
+			time.Sleep(15 * time.Second)
+			freeMem()
 		}
 	}()
 	mtx, _, err := pCreateMutex.Call(0, 0, uintptr(unsafe.Pointer(u16("NowBarPlusSingleton"))))
