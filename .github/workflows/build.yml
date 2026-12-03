@@ -1,0 +1,70 @@
+name: build
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+      - name: Test
+        shell: bash
+        run: go test ./...
+      - name: Build
+        shell: bash
+        run: CGO_ENABLED=0 go build -ldflags "-s -w -H=windowsgui" -o NowBarPlus.exe .
+      - name: Smoke test
+        shell: pwsh
+        env:
+          NOWBAR_TOKEN: citoken
+        run: |
+          Add-Type @"
+          using System;using System.Runtime.InteropServices;
+          public class W{[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern IntPtr FindWindow(string c,string t);
+          [DllImport("user32.dll")]public static extern bool IsWindowVisible(IntPtr h);}
+          "@
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $p = Start-Process -FilePath ./NowBarPlus.exe -PassThru
+          Start-Sleep -Seconds 6
+          $p.Refresh()
+          Write-Host "RESULT alive=$(-not $p.HasExited)"
+          $h = [W]::FindWindow("NowBarPlusWnd",$null)
+          Write-Host "RESULT window_found=$($h -ne [IntPtr]::Zero) visible=$([W]::IsWindowVisible($h))"
+          $hd = @{ 'X-T' = 'citoken' }
+          $base = 'http://127.0.0.1:47832'
+          try { $s = Invoke-RestMethod -Uri "$base/api/schema" -Headers $hd; Write-Host "RESULT settings_api_ok controls=$($s.schema.Count)" } catch { Write-Host "RESULT settings_api_FAIL $_" }
+          foreach ($t in 'volume','charging','media','mic') {
+            try { Invoke-RestMethod -Uri "$base/api/cmd" -Method Post -Headers $hd -Body (@{name='test';arg=$t} | ConvertTo-Json) | Out-Null } catch { Write-Host "RESULT cmd_FAIL $t" }
+            Start-Sleep -Milliseconds 1200
+            $bmp = New-Object System.Drawing.Bitmap 1920,200
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen(0,0,0,0,$bmp.Size)
+            $bmp.Save("shot-$t.png")
+          }
+          Start-Sleep -Seconds 10
+          $p.Refresh()
+          $c1 = $p.TotalProcessorTime.TotalSeconds; Start-Sleep -Seconds 20; $p.Refresh(); $c2 = $p.TotalProcessorTime.TotalSeconds
+          Write-Host "RESULT cpu_seconds_in_20s_idle=$([math]::Round($c2-$c1,3))"
+          Write-Host "RESULT working_set_MB=$([math]::Round($p.WorkingSet64/1MB,1)) private_MB=$([math]::Round($p.PrivateMemorySize64/1MB,1))"
+          Write-Host "RESULT alive_at_end=$(-not $p.HasExited)"
+          Stop-Process -Id $p.Id -Force
+          if ($p.HasExited -eq $false) { }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shot-*.png
+      - name: Publish release
+        if: github.ref_type == 'branch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest NowBarPlus.exe --title "Now Bar Plus" --notes "Latest build"

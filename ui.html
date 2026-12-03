@@ -1,0 +1,103 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Now Bar Plus</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#15161c;color:#e8e8ee;font:14px "Segoe UI",system-ui,sans-serif;display:flex;height:100vh;overflow:hidden}
+#side{width:230px;background:#1b1d25;border-right:1px solid #2a2d38;overflow:auto;padding:12px 8px;flex:none}
+#side h1{font-size:16px;margin:4px 8px 10px;display:flex;align-items:center;gap:8px}
+#side h1 i{display:inline-block;width:34px;height:14px;border-radius:8px;background:#000;border:1px solid #555}
+.nav{display:block;padding:8px 12px;border-radius:8px;cursor:pointer;color:#c4c6d0;margin:1px 0}
+.nav:hover{background:#252834}.nav.on{background:#3aa0ff;color:#fff}
+#main{flex:1;overflow:auto;padding:18px 26px 60px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.top input[type=search]{flex:1;min-width:160px;background:#20232d;border:1px solid #2f3340;border-radius:8px;color:#fff;padding:9px 12px}
+button{background:#2a2e3b;color:#e8e8ee;border:1px solid #3a3f50;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit}
+button:hover{background:#363b4c}button.pri{background:#3aa0ff;border-color:#3aa0ff;color:#fff}
+.card{background:#1b1d25;border:1px solid #2a2d38;border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:13px;color:#9aa0b4;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.row{display:flex;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px solid #242733}
+.row:last-child{border-bottom:0}
+.row label{flex:1}.row label.sw{flex:none}.row .hint{display:block;color:#7c8196;font-size:12px}
+input[type=range]{width:220px;accent-color:#3aa0ff}
+.val{width:58px;text-align:right;color:#9aa0b4;font-variant-numeric:tabular-nums}
+input[type=color]{width:44px;height:28px;border:0;background:none;padding:0}
+input[type=text],select{background:#20232d;border:1px solid #2f3340;border-radius:8px;color:#fff;padding:7px 10px;min-width:220px;font:inherit}
+.sw{position:relative;width:42px;height:24px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#3a3f50;border-radius:12px;transition:.15s;cursor:pointer}
+.sw span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+.sw input:checked+span{background:#3aa0ff}.sw input:checked+span:before{transform:translateX(18px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.small{color:#7c8196;font-size:12px;margin:6px 2px}
+</style></head><body>
+<div id="side"><h1><i></i>Now Bar Plus</h1><div id="nav"></div></div>
+<div id="main">
+ <div class="top"><input id="q" type="search" placeholder="Search settings..."></div>
+ <div class="card"><h3>Quick</h3>
+  <div class="chips" id="presets"></div>
+  <div class="small">Try the pop-ups:</div>
+  <div class="chips" id="tests"></div>
+  <div class="small">Timer &amp; stopwatch:</div>
+  <div class="chips" id="timers"></div>
+ </div>
+ <div id="body"></div>
+</div>
+<script>
+const T=new URLSearchParams(location.search).get('t')||sessionStorage.t;sessionStorage.t=T;
+const H={'X-T':T,'Content-Type':'application/json'};
+let S=[],V={},fonts=[];
+const api=(p,b)=>fetch(p,{method:b===undefined?'GET':'POST',headers:H,body:b===undefined?undefined:JSON.stringify(b)}).then(r=>r.json());
+const cmd=(name,arg,num)=>api('/api/cmd',{name,arg:arg||'',num:num||0});
+const presets={
+ "Dark (default)":{bg:"#000000",bgalpha:92,grad:false,text:"#ffffff",text2:"#b4b4c0",accent:"#3aa0ff",border:true,bordercol:"#ffffff",borderalpha:14,radius:100,shadow:true},
+ "Glass":{bg:"#ffffff",bgalpha:18,grad:false,text:"#ffffff",text2:"#e0e0ea",accent:"#8ad0ff",border:true,bordercol:"#ffffff",borderalpha:40,radius:100,shadow:true,shadowalpha:30},
+ "Light":{bg:"#f4f4f8",bgalpha:96,grad:false,text:"#14151a",text2:"#5a5e70",accent:"#0a74ff",border:true,bordercol:"#000000",borderalpha:12,radius:100,shadow:true,shadowalpha:25},
+ "Neon":{bg:"#0a0014",bgalpha:94,grad:true,bg2:"#1a0033",text:"#f5e9ff",text2:"#b98cff",accent:"#ff2bd6",border:true,bordercol:"#ff2bd6",borderalpha:80,borderw:1.5,radius:100,shadow:true,shadowcol:"#ff2bd6",shadowalpha:55,shadowsize:20},
+ "Ocean":{bg:"#06202e",bgalpha:94,grad:true,bg2:"#0b4a63",text:"#eafaff",text2:"#8fd3e8",accent:"#2fe0c0",border:true,bordercol:"#2fe0c0",borderalpha:35,radius:100},
+ "Square tech":{bg:"#101418",bgalpha:96,grad:false,text:"#d8ffe8",text2:"#7fc79a",accent:"#34d058",border:true,bordercol:"#34d058",borderalpha:60,radius:18,fontsize:12},
+ "Big island":{height:48,fontsize:16,fontsize2:13,icon:24,padx:20,minw:180,bar:120,easing:"bounce",animms:450}
+};
+const tests=[["Volume","volume"],["Charging","charging"],["Low battery","low"],["Mic","mic"],["Camera","camera"],["Song","media"],["Caps Lock","caps"],["Break","break"],["CPU high","cpu"],["Time's up","timerend"]];
+const sendTimeout=null;
+function set(k,v){V[k]=v;clearTimeout(set.t);set.p=Object.assign(set.p||{},{[k]:v});set.t=setTimeout(()=>{api('/api/set',set.p);set.p={}},120)}
+function el(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(k=='on')for(const ev in a.on)e.addEventListener(ev,a.on[ev]);else e[k]=a[k]}c.flat().forEach(x=>e.append(x));return e}
+function control(o){
+ let inp,val;
+ if(o.type=='bool'){inp=el('label',{className:'sw'},el('input',{type:'checkbox',checked:!!V[o.key],on:{change:e=>set(o.key,e.target.checked)}}),el('span'))}
+ else if(o.type=='num'){val=el('span',{className:'val',textContent:V[o.key]});inp=el('input',{type:'range',min:o.min,max:o.max,step:o.step,value:V[o.key],on:{input:e=>{val.textContent=e.target.value;set(o.key,+e.target.value)}}})}
+ else if(o.type=='color'){inp=el('input',{type:'color',value:V[o.key],on:{input:e=>set(o.key,e.target.value)}})}
+ else if(o.type=='select'){inp=el('select',{on:{change:e=>set(o.key,e.target.value)}},o.choices.map(c=>el('option',{value:c,textContent:c,selected:V[o.key]==c})))}
+ else if(o.type=='font'){const list=[...new Set([V[o.key],...fonts])];inp=el('select',{on:{change:e=>set(o.key,e.target.value)}},list.map(c=>el('option',{value:c,textContent:c,selected:V[o.key]==c})))}
+ else {inp=el('input',{type:'text',value:V[o.key],on:{input:e=>set(o.key,e.target.value)}})}
+ return el('div',{className:'row'},el('label',{},o.label,o.hint?el('span',{className:'hint',textContent:o.hint}):''),val||'',inp)
+}
+let cur=null;
+function render(){
+ const q=document.getElementById('q').value.toLowerCase();
+ const secs=[...new Set(S.map(o=>o.section))];
+ const nav=document.getElementById('nav');nav.innerHTML='';
+ secs.forEach(s=>nav.append(el('a',{className:'nav'+(cur==s&&!q?' on':''),textContent:s,on:{click:()=>{cur=s;document.getElementById('q').value='';render()}}})));
+ const body=document.getElementById('body');body.innerHTML='';
+ const show=q?secs:[cur||secs[0]];
+ show.forEach(s=>{
+  const items=S.filter(o=>o.section==s&&(!q||o.label.toLowerCase().includes(q)||s.toLowerCase().includes(q)));
+  if(!items.length)return;
+  const c=el('div',{className:'card'},el('h3',{textContent:s}),items.map(control));
+  if(!q)c.append(el('button',{textContent:'Reset this section',on:{click:()=>api('/api/reset?section='+encodeURIComponent(s),{}).then(v=>{V=v;render()})}}));
+  body.append(c)});
+}
+document.getElementById('q').addEventListener('input',render);
+api('/api/schema').then(d=>{S=d.schema;V=d.values;fonts=d.fonts;cur=S[0].section;
+ const pr=document.getElementById('presets');
+ for(const n in presets)pr.append(el('button',{textContent:n,on:{click:()=>{Object.assign(V,presets[n]);api('/api/set',presets[n]).then(v=>{V=v;render()});cmd('test','volume')}}}));
+ pr.append(el('button',{textContent:'Reset everything',on:{click:()=>{if(confirm('Reset all settings?'))api('/api/reset',{}).then(v=>{V=v;render()})}}}));
+ const ts=document.getElementById('tests');tests.forEach(([l,k])=>ts.append(el('button',{textContent:l,on:{click:()=>cmd('test',k)}})));
+ const tm=document.getElementById('timers');
+ [1,5,10,15,25,45].forEach(m=>tm.append(el('button',{textContent:m+' min timer',on:{click:()=>cmd('timer','',m)}})));
+ tm.append(el('button',{textContent:'Stop timer',on:{click:()=>cmd('timerstop')}}));
+ tm.append(el('button',{textContent:'Start stopwatch',on:{click:()=>cmd('sw','start')}}));
+ tm.append(el('button',{textContent:'Stop stopwatch',on:{click:()=>cmd('sw','stop')}}));
+ tm.append(el('button',{textContent:'Hide / show pill',on:{click:()=>cmd('hide')}}));
+ render()});
+</script></body></html>
