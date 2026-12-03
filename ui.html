@@ -100,4 +100,5 @@ api('/api/schema').then(d=>{S=d.schema;V=d.values;fonts=d.fonts;cur=S[0].section
  tm.append(el('button',{textContent:'Stop stopwatch',on:{click:()=>cmd('sw','stop')}}));
  tm.append(el('button',{textContent:'Hide / show pill',on:{click:()=>cmd('hide')}}));
  render()});
+setInterval(()=>fetch('/api/status',{headers:H}).catch(()=>{}),30000);
 </script></body></html>

@@ -9,7 +9,7 @@ import (
 type Weather struct {
 	OK   bool
 	Temp float64
-	Code int
+	Icon string
 }
 
 type Inputs struct {
@@ -401,7 +401,7 @@ func (e *Engine) idle(in Inputs, cfg *Config) Content {
 			t = t*9/5 + 32
 		}
 		c.Right = fmt.Sprintf("%d°", int(t+0.5*sign(t)))
-		c.RIcon = weatherIcon(in.Weather.Code)
+		c.RIcon = in.Weather.Icon
 	}
 	return c
 }
@@ -411,22 +411,4 @@ func sign(f float64) float64 {
 		return -1
 	}
 	return 1
-}
-
-func weatherIcon(code int) string {
-	switch {
-	case code == 0 || code == 1:
-		return "sun"
-	case code == 2 || code == 3:
-		return "cloud"
-	case code == 45 || code == 48:
-		return "fog"
-	case code >= 51 && code <= 67, code >= 80 && code <= 82:
-		return "rain"
-	case code >= 71 && code <= 77, code == 85 || code == 86:
-		return "snow"
-	case code >= 95:
-		return "storm"
-	}
-	return "cloud"
 }

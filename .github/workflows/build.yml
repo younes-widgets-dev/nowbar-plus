@@ -23,12 +23,21 @@ jobs:
         shell: pwsh
         env:
           NOWBAR_TOKEN: citoken
+          NOWBAR_NOTRIM: '1'
+          NOWBAR_NOBROWSER: '1'
         run: |
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          function PrivWS { try { [math]::Round((Get-Counter '\Process(NowBarPlus)\Working Set - Private' -ErrorAction Stop).CounterSamples[0].CookedValue/1MB,1) } catch { -1 } }
           $p = Start-Process -FilePath ./NowBarPlus.exe -PassThru
-          Start-Sleep -Seconds 6
+          Start-Sleep -Seconds 8
           $p.Refresh()
           Write-Host "RESULT alive=$(-not $p.HasExited)"
+          Write-Host "RESULT private_ws_MB_idle_8s_untrimmed=$(PrivWS)"
+          Start-Sleep -Seconds 20
+          Write-Host "RESULT private_ws_MB_idle_28s_untrimmed=$(PrivWS)"
+          $c1 = $p.TotalProcessorTime.TotalSeconds; Start-Sleep -Seconds 20; $p.Refresh(); $c2 = $p.TotalProcessorTime.TotalSeconds
+          Write-Host "RESULT cpu_seconds_in_20s_idle=$([math]::Round($c2-$c1,3))"
+          Write-Host "RESULT private_ws_MB_idle_48s_untrimmed=$(PrivWS)"
           $p2 = Start-Process -FilePath ./NowBarPlus.exe -PassThru
           Start-Sleep -Seconds 3
           Write-Host "RESULT second_instance_exited=$($p2.HasExited)"
@@ -43,14 +52,13 @@ jobs:
             $g.CopyFromScreen(0,0,0,0,$bmp.Size)
             $bmp.Save("shot-$t.png")
           }
-          Start-Sleep -Seconds 25
+          Start-Sleep -Seconds 10
           $p.Refresh()
-          $c1 = $p.TotalProcessorTime.TotalSeconds; Start-Sleep -Seconds 20; $p.Refresh(); $c2 = $p.TotalProcessorTime.TotalSeconds
-          Write-Host "RESULT cpu_seconds_in_20s_idle=$([math]::Round($c2-$c1,3))"
-          Write-Host "RESULT working_set_MB=$([math]::Round($p.WorkingSet64/1MB,1)) private_MB=$([math]::Round($p.PrivateMemorySize64/1MB,1))"
+          Write-Host "RESULT private_ws_MB_after_popups_and_settings_untrimmed=$(PrivWS)"
+          Write-Host "RESULT working_set_MB=$([math]::Round($p.WorkingSet64/1MB,1)) private_commit_MB=$([math]::Round($p.PrivateMemorySize64/1MB,1))"
           Write-Host "RESULT alive_at_end=$(-not $p.HasExited)"
+          if (Test-Path "$env:APPDATA\NowBarPlus\error.log") { Write-Host "RESULT error_log:"; Get-Content "$env:APPDATA\NowBarPlus\error.log" } else { Write-Host "RESULT error_log=none" }
           Stop-Process -Id $p.Id -Force
-          if ($p.HasExited -eq $false) { }
           exit 0
       - uses: actions/upload-artifact@v4
         with:

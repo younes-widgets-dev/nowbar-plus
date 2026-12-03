@@ -27,7 +27,7 @@ func main() {
 		return b
 	}
 	eng := NewEngine(time.Now())
-	in := Inputs{Now: time.Date(2026, 12, 3, 20, 42, 0, 0, time.UTC), BattKnown: true, Batt: 80, AC: true, Weather: Weather{OK: true, Temp: 18, Code: 2}}
+	in := Inputs{Now: time.Date(2026, 12, 3, 20, 42, 0, 0, time.UTC), BattKnown: true, Batt: 80, AC: true, Weather: Weather{OK: true, Temp: 18, Icon: "cloud"}}
 	states := []string{"idle", "volume", "charging", "low", "mic", "camera", "media", "caps", "break", "cpu", "timerend"}
 	s := 2.0
 	cw, ch, m := r.CanvasSize(s)

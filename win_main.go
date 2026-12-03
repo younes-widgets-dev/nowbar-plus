@@ -86,8 +86,12 @@ func main() {
 	runtime.LockOSThread()
 	debug.SetGCPercent(50)
 	runtime.GOMAXPROCS(2)
+	notrim := os.Getenv("NOWBAR_NOTRIM") != ""
 	freeMem = func() {
 		debug.FreeOSMemory()
+		if notrim {
+			return
+		}
 		pSetWorkingSetSize.Call(^uintptr(0), ^uintptr(0), ^uintptr(0))
 	}
 	go func() {
@@ -119,7 +123,6 @@ func main() {
 	a.rend.FontLoader = loadFont
 	a.srv.Fonts = listFonts
 	a.srv.Status = func() map[string]interface{} { return map[string]interface{}{"ok": true} }
-	a.srv.Start()
 	if r, _, _ := pGetDpiForSystem.Call(); r != 0 {
 		a.dpi = float64(r) / 96
 	}
@@ -260,6 +263,9 @@ func (a *App) trayMenu() {
 }
 
 func (a *App) openSettings() {
+	if a.srv.EnsureRunning() != nil || os.Getenv("NOWBAR_NOBROWSER") != "" {
+		return
+	}
 	url := a.srv.URL()
 	pf := []string{os.Getenv("ProgramFiles(x86)"), os.Getenv("ProgramFiles"), os.Getenv("LOCALAPPDATA")}
 	for _, base := range pf {
@@ -302,7 +308,7 @@ func (a *App) action(name string, now time.Time) {
 				t = t*9/5 + 32
 			}
 			c.Right = fmt.Sprintf("%d°", int(math.Round(t)))
-			c.RIcon = weatherIcon(in.Weather.Code)
+			c.RIcon = in.Weather.Icon
 		}
 		a.eng.pushT("info", c, 4, 58, now)
 	case "settings":

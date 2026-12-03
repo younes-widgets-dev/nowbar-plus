@@ -9,7 +9,7 @@ func TestEngine(t *testing.T) {
 	cfg := NewConfig("")
 	now := time.Date(2026, 12, 3, 20, 0, 0, 0, time.UTC)
 	e := NewEngine(now)
-	in := Inputs{Now: now, VolKnown: true, Vol: 40, BattKnown: true, Batt: 50, AC: false, Weather: Weather{OK: true, Temp: 20, Code: 0}}
+	in := Inputs{Now: now, VolKnown: true, Vol: 40, BattKnown: true, Batt: 50, AC: false, Weather: Weather{OK: true, Temp: 20, Icon: "sun"}}
 	e.Update(in, cfg)
 	if c := e.Current(in, cfg); c.Kind != "idle" || c.Right != "20°" {
 		t.Fatal("idle", c)
