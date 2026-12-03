@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"syscall"
 	"time"
@@ -83,6 +84,13 @@ var app *App
 
 func main() {
 	runtime.LockOSThread()
+	debug.SetGCPercent(20)
+	go func() {
+		for {
+			time.Sleep(20 * time.Second)
+			debug.FreeOSMemory()
+		}
+	}()
 	mtx, _, err := pCreateMutex.Call(0, 0, uintptr(unsafe.Pointer(u16("NowBarPlusSingleton"))))
 	_ = mtx
 	if err == windows.ERROR_ALREADY_EXISTS {
@@ -112,8 +120,8 @@ func main() {
 	a.addTray()
 	a.cfgVer = -1
 	a.eng.Hidden = cfg.B("starthidden")
-	pSetTimer.Call(a.hwnd, 1, 100, 0)
-	a.interval = 100
+	pSetTimer.Call(a.hwnd, 1, 60, 0)
+	a.interval = 60
 	var m MSG
 	for {
 		r, _, _ := pGetMessage.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0)
@@ -341,7 +349,13 @@ func (a *App) click(kind string, lp uintptr) {
 	a.action(a.cfg.S(kind), time.Now())
 }
 
-func wndProc(hwnd, msg, wp, lp uintptr) uintptr {
+func wndProc(hwnd, msg, wp, lp uintptr) (ret uintptr) {
+	defer func() {
+		if r := recover(); r != nil {
+			logErr(r)
+			ret = 0
+		}
+	}()
 	a := app
 	if a == nil {
 		r, _, _ := pDefWindowProc.Call(hwnd, msg, wp, lp)
@@ -480,7 +494,7 @@ func (a *App) sample(now time.Time) Inputs {
 	in := a.in
 	in.Now = now
 	cfg := a.cfg
-	if now.Sub(a.tVol) > 120*time.Millisecond {
+	if now.Sub(a.tVol) > 45*time.Millisecond {
 		a.tVol = now
 		v, m, ok := a.vol.Read(now.Unix())
 		in.Vol, in.Muted, in.VolKnown = v, m, ok
@@ -553,7 +567,22 @@ func ease(style string, p, over float64) float64 {
 	return 1 - math.Pow(-2*p+2, 3)/2
 }
 
+func logErr(v interface{}) {
+	dir, _ := os.UserConfigDir()
+	f, err := os.OpenFile(filepath.Join(dir, "NowBarPlus", "error.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err == nil {
+		fmt.Fprintf(f, "%s %v\n", time.Now().Format(time.RFC3339), v)
+		f.Close()
+	}
+}
+
 func (a *App) tick() {
+	defer func() {
+		if r := recover(); r != nil {
+			logErr(r)
+			a.lastDraw = ""
+		}
+	}()
 	now := time.Now()
 	cfg := a.cfg
 	for {
@@ -686,7 +715,7 @@ func (a *App) tick() {
 	if animating {
 		a.setInterval(16)
 	} else {
-		a.setInterval(100)
+		a.setInterval(60)
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"runtime/debug"
 	"sync"
 	"time"
 )
@@ -40,6 +41,7 @@ func (f *WeatherFetcher) Poke(cfg *Config, now time.Time) {
 		defer func() {
 			f.mu.Lock()
 			f.busy = false
+			go debug.FreeOSMemory()
 			if !okk {
 				f.last = now.Add(-wr + 2*time.Minute)
 			}
