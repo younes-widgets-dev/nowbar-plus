@@ -84,7 +84,8 @@ var app *App
 
 func main() {
 	runtime.LockOSThread()
-	debug.SetGCPercent(20)
+	debug.SetGCPercent(50)
+	runtime.GOMAXPROCS(2)
 	freeMem = func() {
 		debug.FreeOSMemory()
 		pSetWorkingSetSize.Call(^uintptr(0), ^uintptr(0), ^uintptr(0))
@@ -93,7 +94,7 @@ func main() {
 		time.Sleep(4 * time.Second)
 		freeMem()
 		for {
-			time.Sleep(15 * time.Second)
+			time.Sleep(60 * time.Second)
 			freeMem()
 		}
 	}()
@@ -126,8 +127,8 @@ func main() {
 	a.addTray()
 	a.cfgVer = -1
 	a.eng.Hidden = cfg.B("starthidden")
-	pSetTimer.Call(a.hwnd, 1, 60, 0)
-	a.interval = 60
+	pSetTimer.Call(a.hwnd, 1, 100, 0)
+	a.interval = 100
 	var m MSG
 	for {
 		r, _, _ := pGetMessage.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0)
@@ -500,7 +501,7 @@ func (a *App) sample(now time.Time) Inputs {
 	in := a.in
 	in.Now = now
 	cfg := a.cfg
-	if now.Sub(a.tVol) > 45*time.Millisecond {
+	if now.Sub(a.tVol) > 80*time.Millisecond {
 		a.tVol = now
 		v, m, ok := a.vol.Read(now.Unix())
 		in.Vol, in.Muted, in.VolKnown = v, m, ok
@@ -510,12 +511,12 @@ func (a *App) sample(now time.Time) Inputs {
 		in.BattKnown, in.Batt, in.AC, in.BattSecs = readPower()
 		in.Caps, in.Num = keyOn(0x14), keyOn(0x90)
 	}
-	if now.Sub(a.tPriv) > 1500*time.Millisecond {
+	if now.Sub(a.tPriv) > 2*time.Second {
 		a.tPriv = now
 		in.Mic = cfg.B("mic") && privacyInUse("microphone")
 		in.Cam = cfg.B("cam") && privacyInUse("webcam")
 	}
-	if now.Sub(a.tMedia) > 1500*time.Millisecond {
+	if now.Sub(a.tMedia) > 2*time.Second {
 		a.tMedia = now
 		if cfg.B("media") {
 			var apps []string
@@ -721,7 +722,7 @@ func (a *App) tick() {
 	if animating {
 		a.setInterval(16)
 	} else {
-		a.setInterval(60)
+		a.setInterval(100)
 	}
 }
 
